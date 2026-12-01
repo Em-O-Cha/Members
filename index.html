@@ -297,6 +297,14 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .seven-card-opt.on .mk{background:#008163;border-color:#008163;}
 .seven-nav{display:flex;gap:8px;margin-top:10px;}
 .seven-nav .btn{flex:1;}
+.seven-gift{background:linear-gradient(135deg,#e8f8ee,#f3fff7);border:1.5px solid #06C755;border-radius:14px;padding:12px 14px;margin-bottom:14px;}
+.seven-gift .gt{font-weight:800;color:#067d3a;font-size:15px;}
+.seven-gift .gs{font-size:12.5px;color:#2f5f3f;margin:2px 0 10px;line-height:1.5;}
+.seven-gift label{display:block;font-weight:700;font-size:13.5px;color:#1b2e1c;margin-bottom:6px;}
+.seven-gift input{width:100%;box-sizing:border-box;min-height:46px;border:1.5px solid #9fdcb5;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;background:#fff;}
+.seven-gift input:focus{outline:none;border-color:#06C755;box-shadow:0 0 0 3px rgba(6,199,85,.18);}
+.seven-gift input.bad{border-color:#e03131;background:#fff5f5;}
+.seven-gift .gh{font-size:12px;color:#5c6f62;margin-top:6px;}
 .seven-answers{background:#f7f7f8;border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:12px;line-height:1.6;color:var(--g8);}
 .seven-answers b{color:#1b2e1c;}
 .seven-progress .spin{width:44px;height:44px;margin:0 auto 12px;border-radius:50%;border:4px solid #ffe0cc;border-top-color:#ee2737;animation:sevenSpin 1s linear infinite;}
@@ -2816,6 +2824,23 @@ var sevenAnswers_ = {};
 var sevenFile_ = null;      // { original: Blob, name, preview: Blob|null, previewUrl, replaced, isPdf }
 var sevenClientKey_ = '';
 var sevenSubmitting_ = false;
+// ⚡ เพิ่ม (1/12/69) — แคมเปญส่งใบเสร็จรับ Gift สติ๊กเกอร์ LINE (เปิด/ปิดที่หน้าตั้งค่าใบเสร็จ = config.stickerCampaign): ต้องกรอก LINE ID
+var sevenLineId_ = (function(){ try { return localStorage.getItem('seven_line_id') || ''; } catch (e) { return ''; } })();
+var SEVEN_LINE_ID_RE_ = /^@?[A-Za-z0-9._-]{2,30}$/;
+function sevenGiftOn_(){ return !!(sevenData_ && sevenData_.config && sevenData_.config.stickerCampaign); }
+function sevenGiftHtml_(){
+  if (!sevenGiftOn_()) return '';
+  return '<div class="seven-gift"><div class="gt">🎁 ส่งใบเสร็จ รับ Gift สติ๊กเกอร์ LINE</div>'
+    + '<div class="gs">ซื้อสินค้าที่ 7-Eleven ไม่จำกัดยอด ส่งใบเสร็จเข้ามา ร้านจะส่ง Gift สติ๊กเกอร์ LINE ไปให้ทาง LINE ID ที่กรอกนี้</div>'
+    + '<label for="sevenLineId">LINE ID ของคุณ <span style="color:#e03131">*</span></label>'
+    + '<input id="sevenLineId" type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="31" placeholder="เช่น somchai.k" value="' + esc(sevenLineId_) + '" oninput="sevenLineInput_(this)">'
+    + '<div class="gh">ดูได้ที่ LINE › หน้าหลัก › ⚙️ ตั้งค่า › โปรไฟล์ › ไอดี · ต้องเปิด "อนุญาตให้เพิ่มเพื่อนด้วยไอดี" เพื่อให้ร้านส่งของขวัญได้</div></div>';
+}
+function sevenLineInput_(el){
+  sevenLineId_ = el.value.replace(/\s+/g, '');
+  el.classList.remove('bad');
+  try { localStorage.setItem('seven_line_id', sevenLineId_); } catch (e) {}
+}
 
 function sevenUuid_(){
   if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -2899,6 +2924,8 @@ function renderReceipt7Home_(){
     + '<div class="seven-hero"><h3>ซื้อเอมโอชาที่ 7-Eleven รับคะแนนสะสม</h3>'
     + '<p>ซื้อสินค้าเอมโอชาที่ 7-Eleven ทุกช่องทาง (หน้าร้าน, 7-Delivery, ALL Online) แล้วส่งใบเสร็จมาที่นี่ ทีมงานตรวจแล้วเพิ่มคะแนนให้อัตโนมัติ</p>'
     + '<span class="rate">ยอดสินค้าเอมโอชาทุก ' + esc(cfg.bahtPerPoint || 30) + ' บาท = 1 คะแนน</span></div>';
+  if (cfg.stickerCampaign && cfg.live !== false) h += '<div class="seven-gift"><div class="gt">🎁 ส่งใบเสร็จ รับ Gift สติ๊กเกอร์ LINE</div>'
+    + '<div class="gs" style="margin-bottom:0">ซื้อสินค้าที่ 7-Eleven ไม่จำกัดยอด ส่งใบเสร็จพร้อมกรอก LINE ID ร้านจะส่ง Gift สติ๊กเกอร์ LINE ไปให้</div></div>';
   if (cfg.live === false) {
     h += '<div class="err show">' + (cfg.liveReason === 'not_started' ? 'เริ่มรับใบเสร็จวันที่ ' + esc(sevenDay_(cfg.liveFrom))
       : cfg.liveReason === 'ended' ? 'หมดเขตรับใบเสร็จแล้ว (' + esc(sevenDay_(cfg.liveUntil)) + ')' : 'ขณะนี้ยังไม่เปิดรับใบเสร็จ') + '</div>';
@@ -3024,6 +3051,7 @@ function renderSevenStep_(){
   }).filter(Boolean).join('<br>');
   var h2 = sevenTopHtml_()
     + (summary ? '<div class="seven-answers">' + summary + '<br><a style="color:#ee2737;font-weight:700;cursor:pointer" onclick="sevenGo_(-1)">✏️ แก้ไขคำตอบ</a></div>' : '')
+    + sevenGiftHtml_()
     + '<div class="seven-qtext">แนบรูปใบเสร็จ 7-Eleven</div>'
     + '<div class="seven-qsub">ถ่ายให้เห็นชื่อร้าน เลขที่ใบเสร็จ วันที่ และรายการสินค้าเอมโอชาชัดเจน</div>'
     + '<label class="seven-drop" id="sevenDrop"><input type="file" id="sevenFileInput" accept="image/*,application/pdf,.pdf,.heic,.heif" style="display:none" onchange="onSevenFile_(this)">'
@@ -3167,6 +3195,12 @@ function submitReceipt7_(){
     var q = survey[i], a = sevenAnswers_[q.id];
     if (q.required && (!a || (Array.isArray(a) && !a.length))) { sevenErr_('กรุณาตอบข้อ ' + (i + 1) + ': ' + q.q); return; }
   }
+  if (sevenGiftOn_()) {
+    var lid = document.getElementById('sevenLineId');
+    if (lid) sevenLineInput_(lid);
+    var lerr = !sevenLineId_ ? 'กรุณากรอก LINE ID เพื่อรับ Gift สติ๊กเกอร์ LINE' : (!SEVEN_LINE_ID_RE_.test(sevenLineId_) ? 'LINE ID ใช้ได้เฉพาะตัวอักษรอังกฤษ ตัวเลข และ . _ - เท่านั้น' : '');
+    if (lerr) { if (lid) { lid.classList.add('bad'); lid.scrollIntoView({ block: 'center', behavior: 'smooth' }); lid.focus(); } sevenErr_(lerr); return; }
+  }
   if (!sevenFile_) { sevenErr_('กรุณาแนบรูปใบเสร็จ'); return; }
   sevenErr_('');
   sevenSubmitting_ = true;
@@ -3174,6 +3208,7 @@ function submitReceipt7_(){
   fd.append('idToken', currentIdToken);
   fd.append('clientKey', sevenClientKey_);
   fd.append('survey', JSON.stringify(sevenAnswers_));
+  if (sevenGiftOn_()) fd.append('lineId', sevenLineId_);
   fd.append('file', sevenFile_.original, sevenFile_.name);
   if (sevenFile_.preview) fd.append('preview', sevenFile_.preview, 'preview.jpg');
   if (sevenFile_.replaced) fd.append('originalReplaced', '1');
@@ -3219,6 +3254,8 @@ function restoreSevenForm_(file, answers){
   sevenAnswers_ = answers;
   var input = document.getElementById('sevenFileInput');
   if (input) input.onchange = function(){ onSevenFile_(input); };
+  var lid = document.getElementById('sevenLineId');
+  if (lid) lid.value = sevenLineId_;
 }
 
 var THAI_PROVINCES = ['กรุงเทพมหานคร','กระบี่','กาญจนบุรี','กาฬสินธุ์','กำแพงเพชร','ขอนแก่น','จันทบุรี','ฉะเชิงเทรา','ชลบุรี','ชัยนาท','ชัยภูมิ','ชุมพร','เชียงราย','เชียงใหม่','ตรัง','ตราด','ตาก','นครนายก','นครปฐม','นครพนม','นครราชสีมา','นครศรีธรรมราช','นครสวรรค์','นนทบุรี','นราธิวาส','น่าน','บึงกาฬ','บุรีรัมย์','ปทุมธานี','ประจวบคีรีขันธ์','ปราจีนบุรี','ปัตตานี','พระนครศรีอยุธยา','พะเยา','พังงา','พัทลุง','พิจิตร','พิษณุโลก','เพชรบุรี','เพชรบูรณ์','แพร่','ภูเก็ต','มหาสารคาม','มุกดาหาร','แม่ฮ่องสอน','ยโสธร','ยะลา','ร้อยเอ็ด','ระนอง','ระยอง','ราชบุรี','ลพบุรี','ลำปาง','ลำพูน','เลย','ศรีสะเกษ','สกลนคร','สงขลา','สตูล','สมุทรปราการ','สมุทรสงคราม','สมุทรสาคร','สระแก้ว','สระบุรี','สิงห์บุรี','สุโขทัย','สุพรรณบุรี','สุราษฎร์ธานี','สุรินทร์','หนองคาย','หนองบัวลำภู','อ่างทอง','อำนาจเจริญ','อุดรธานี','อุตรดิตถ์','อุทัยธานี','อุบลราชธานี'];
