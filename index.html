@@ -63,6 +63,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>สมัครสมาชิก</title>
+<script src="shop-i18n.js?v=1"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap');
 :root{
@@ -707,6 +708,7 @@ button:disabled,.btn:disabled{opacity:.5;box-shadow:none;}
 <div class="wrap">
 <div class="card">
   <div class="hd" id="hd">
+    <button type="button" class="shlang"></button>
     <img class="mascot-left" src="mascot-left.png" alt="">
     <img class="mascot-right" src="mascot-right.png" alt="">
     <img class="brand-logo" src="brand-logo.png" alt="Em-O-Cha">
@@ -754,6 +756,7 @@ button:disabled,.btn:disabled{opacity:.5;box-shadow:none;}
           <div class="mcard-greeting-name" id="mcardGreetingName">สวัสดี</div>
           <div class="mcard-greeting-sub">สมาชิกเอมโอชา</div>
         </div>
+        <button type="button" class="shlang lt" style="margin-left:auto;flex-shrink:0"></button>
       </div>
       <div class="mcard" id="mcard">
         <div class="mcard-code" id="mcardCode"></div>
@@ -2911,7 +2914,7 @@ function openReceipt7Start_(){
 function isPanelOpen_(type){
   var t = PANEL_TITLES[type];
   return !document.getElementById('panelOverlay').classList.contains('sh') && !!t
-    && document.getElementById('panelTitle').textContent.indexOf(t.label) !== -1
+    && (window.shopOrig ? shopOrig(document.getElementById('panelTitle')) : document.getElementById('panelTitle').textContent).indexOf(t.label) !== -1
     && !document.querySelector('.seven-progress');
 }
 
