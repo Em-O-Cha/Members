@@ -2840,9 +2840,28 @@ var sevenSubmitting_ = false;
 var sevenLineId_ = (function(){ try { return localStorage.getItem('seven_line_id') || ''; } catch (e) { return ''; } })();
 var SEVEN_LINE_ID_RE_ = /^@?[A-Za-z0-9._-]{2,30}$/;
 function sevenGiftOn_(){ return !!(sevenData_ && sevenData_.config && sevenData_.config.stickerCampaign); }
+// ⚡ เพิ่ม (8/12/69) — กรอก LINE ID ครั้งแรกครั้งเดียว: ลงทะเบียนแล้ว (ทะเบียน Sticker_Gift ใน Apps Script) = ไม่ถามอีก
+// ส่ง LINE ID เดิมไปกับใบเสร็จเอง · null = ยังไม่รู้ (ใช้ค่าที่จำไว้ในเครื่องก่อน แล้วถามเซิร์ฟเวอร์ทับ)
+var sevenStk_ = (function(){ try { return JSON.parse(localStorage.getItem('seven_stk') || 'null'); } catch (e) { return null; } })();
+function sevenStkReg_(){ return !!(sevenStk_ && sevenStk_.registered && sevenStk_.lineId); }
+function sevenStkLoad_(){
+  if (!currentIdToken) return;
+  callApi('stickerStatus', { idToken: currentIdToken }).then(function(r){
+    if (!r || !r.success) return;
+    sevenStk_ = r.registered ? { registered: true, lineId: r.lineId, sent: !!r.sent, sentAt: r.sentAt || '' } : { registered: false };
+    try { localStorage.setItem('seven_stk', JSON.stringify(sevenStk_)); } catch (e) {}
+    var box = document.getElementById('sevenGiftBox');
+    if (box && !sevenSubmitting_) box.outerHTML = sevenGiftHtml_();
+  }).catch(function(){});
+}
 function sevenGiftHtml_(){
   if (!sevenGiftOn_()) return '';
-  return '<div class="seven-gift"><div class="gt">🎁 ส่งใบเสร็จ รับ Gift สติ๊กเกอร์ LINE</div>'
+  if (sevenStkReg_()) {
+    return '<div class="seven-gift reg" id="sevenGiftBox"><div class="gt">🎁 ลงทะเบียนรับ Gift สติ๊กเกอร์ LINE แล้ว</div>'
+      + '<div class="gs" style="margin-bottom:0">LINE ID: <b>' + esc(sevenStk_.lineId) + '</b> · '
+      + (sevenStk_.sent ? '✅ ร้านส่งสติ๊กเกอร์ให้แล้ว' : '⏳ ร้านกำลังส่งสติ๊กเกอร์ให้') + ' · รับได้ครั้งเดียว ไม่ต้องกรอกอีก</div></div>';
+  }
+  return '<div class="seven-gift" id="sevenGiftBox"><div class="gt">🎁 ส่งใบเสร็จ รับ Gift สติ๊กเกอร์ LINE</div>'
     + '<div class="gs">ซื้อสินค้าที่ 7-Eleven ไม่จำกัดยอด ส่งใบเสร็จเข้ามา ร้านจะส่ง Gift สติ๊กเกอร์ LINE ไปให้ทาง LINE ID ที่กรอกนี้</div>'
     + '<label for="sevenLineId">LINE ID ของคุณ <span style="color:#e03131">*</span></label>'
     + '<input id="sevenLineId" type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="31" placeholder="เช่น somchai.k" value="' + esc(sevenLineId_) + '" oninput="sevenLineInput_(this)">'
@@ -2889,6 +2908,7 @@ refreshSevenCta_();
 
 function loadReceipt7Panel(){
   var body = document.getElementById('panelBody');
+  sevenStkLoad_();
   // เปิดเมนูนี้ = เริ่มตอบคำถามข้อแรกทันที (ถ้าเปิดรับอยู่) ประวัติใบเสร็จอยู่ในลิงก์ "ใบเสร็จของฉัน"
   if (sevenData_) openReceipt7Start_();
   else body.innerHTML = '<div class="empty">กำลังโหลด...</div>';
@@ -2906,6 +2926,7 @@ function loadReceipt7Panel(){
 
 // หน้าประวัติ: แสดงของที่มีทันที แล้วโหลดสถานะล่าสุดมาวาดทับ
 function showSevenHistory_(){
+  sevenStkLoad_();
   if (sevenData_) renderReceipt7Home_();
   else document.getElementById('panelBody').innerHTML = '<div class="empty">กำลังโหลด...</div>';
   sevenApi_({ action: 'myReceipts', idToken: currentIdToken }).then(function(r){
@@ -2937,7 +2958,8 @@ function renderReceipt7Home_(){
     + '<p>ซื้อสินค้าเอมโอชาที่ 7-Eleven ทุกช่องทาง (หน้าร้าน, 7-Delivery, ALL Online) แล้วส่งใบเสร็จมาที่นี่ ทีมงานตรวจแล้วเพิ่มคะแนนให้อัตโนมัติ</p>'
     + '<span class="rate">ยอดสินค้าเอมโอชาทุก ' + esc(cfg.bahtPerPoint || 30) + ' บาท = 1 คะแนน</span></div>';
   if (cfg.stickerCampaign && cfg.live !== false) h += '<div class="seven-gift"><div class="gt">🎁 ส่งใบเสร็จ รับ Gift สติ๊กเกอร์ LINE</div>'
-    + '<div class="gs" style="margin-bottom:0">ซื้อสินค้าที่ 7-Eleven ไม่จำกัดยอด ส่งใบเสร็จพร้อมกรอก LINE ID ร้านจะส่ง Gift สติ๊กเกอร์ LINE ไปให้</div></div>';
+    + '<div class="gs" style="margin-bottom:0">' + (sevenStkReg_() ? 'คุณลงทะเบียนแล้ว (LINE ID ' + esc(sevenStk_.lineId) + ') · ' + (sevenStk_.sent ? '✅ ร้านส่งสติ๊กเกอร์ให้แล้ว' : '⏳ ร้านกำลังส่งสติ๊กเกอร์ให้')
+      : 'ซื้อสินค้าที่ 7-Eleven ไม่จำกัดยอด ส่งใบเสร็จพร้อมกรอก LINE ID (ครั้งแรกครั้งเดียว) ร้านจะส่ง Gift สติ๊กเกอร์ LINE ไปให้') + '</div></div>';
   if (cfg.live === false) {
     h += '<div class="err show">' + (cfg.liveReason === 'not_started' ? 'เริ่มรับใบเสร็จวันที่ ' + esc(sevenDay_(cfg.liveFrom))
       : cfg.liveReason === 'ended' ? 'หมดเขตรับใบเสร็จแล้ว (' + esc(sevenDay_(cfg.liveUntil)) + ')' : 'ขณะนี้ยังไม่เปิดรับใบเสร็จ') + '</div>';
@@ -3207,7 +3229,7 @@ function submitReceipt7_(){
     var q = survey[i], a = sevenAnswers_[q.id];
     if (q.required && (!a || (Array.isArray(a) && !a.length))) { sevenErr_('กรุณาตอบข้อ ' + (i + 1) + ': ' + q.q); return; }
   }
-  if (sevenGiftOn_()) {
+  if (sevenGiftOn_() && !sevenStkReg_()) {
     var lid = document.getElementById('sevenLineId');
     if (lid) sevenLineInput_(lid);
     var lerr = !sevenLineId_ ? 'กรุณากรอก LINE ID เพื่อรับ Gift สติ๊กเกอร์ LINE' : (!SEVEN_LINE_ID_RE_.test(sevenLineId_) ? 'LINE ID ใช้ได้เฉพาะตัวอักษรอังกฤษ ตัวเลข และ . _ - เท่านั้น' : '');
@@ -3220,7 +3242,7 @@ function submitReceipt7_(){
   fd.append('idToken', currentIdToken);
   fd.append('clientKey', sevenClientKey_);
   fd.append('survey', JSON.stringify(sevenAnswers_));
-  if (sevenGiftOn_()) fd.append('lineId', sevenLineId_);
+  if (sevenGiftOn_()) fd.append('lineId', sevenStkReg_() ? sevenStk_.lineId : sevenLineId_);
   fd.append('file', sevenFile_.original, sevenFile_.name);
   if (sevenFile_.preview) fd.append('preview', sevenFile_.preview, 'preview.jpg');
   if (sevenFile_.replaced) fd.append('originalReplaced', '1');
